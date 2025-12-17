@@ -205,3 +205,9 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# n8n workflow sensitive data
+# Note: bullet_app.json is included but contains placeholder values
+# Make sure to replace all placeholder values with your actual credentials
+*.credentials.json
+.env.local

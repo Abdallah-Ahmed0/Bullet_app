@@ -1,0 +1,605 @@
+{
+  "name": "bullet_app",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-2",
+              "name": "notificationChannel",
+              "value": "gmail, slack, discord, telegram",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "notificationRecipient",
+              "value": "your-email@example.com",
+              "type": "string"
+            },
+            {
+              "id": "e60cc0d5-1856-4e23-ac23-36c67c7b1f72",
+              "name": "timeWindow",
+              "value": "last 24 hours",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "searchQuery",
+              "value": "trending OR viral OR public figures OR celebrities OR influencers OR breaking news OR major announcement OR important update",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "aba4e9d2-3c78-4c88-b054-3bd1d65a8f28",
+      "name": "Workflow Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -26832,
+        19936
+      ]
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"required\": [\"events\", \"generatedAt\"],\n  \"properties\": {\n    \"events\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"required\": [\n          \"headline\",\n          \"summary\",\n          \"urgency\",\n          \"verificationStatus\",\n          \"confidence\",\n          \"timestamp\"\n        ],\n        \"properties\": {\n          \"headline\": { \"type\": \"string\" },\n          \"summary\": { \"type\": \"string\" },\n          \"urgency\": {\n            \"type\": \"string\",\n            \"enum\": [\"high\", \"medium\", \"low\"]\n          },\n          \"verificationStatus\": {\n            \"type\": \"string\",\n            \"enum\": [\"verified\", \"unverified\", \"false\"]\n          },\n          \"confidence\": {\n            \"type\": \"number\",\n            \"minimum\": 0,\n            \"maximum\": 1\n          },\n          \"sourceSummary\": { \"type\": \"string\" },\n          \"primarySourceUrl\": { \"type\": \"string\" },\n          \"timestamp\": { \"type\": \"string\" },\n          \"platform\": { \"type\": \"string\" },\n          \"author\": { \"type\": \"string\" },\n          \"engagementMetrics\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"likes\": { \"type\": \"number\" },\n              \"shares\": { \"type\": \"number\" },\n              \"comments\": { \"type\": \"number\" },\n              \"views\": { \"type\": \"number\" },\n              \"engagementRate\": { \"type\": \"number\" }\n            }\n          }\n        }\n      }\n    },\n    \"generatedAt\": { \"type\": \"string\" }\n  }\n}",
+        "autoFix": true
+      },
+      "id": "d4ffd421-3cbc-40f2-9336-b23a5504738b",
+      "name": "News Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -25856,
+        20160
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.0-flash-exp",
+        "options": {
+          "temperature": 0.4
+        }
+      },
+      "id": "c1510fcb-9040-4521-85bc-2687ac69f86c",
+      "name": "Google Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -25920,
+        20336
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "YOUR_GOOGLE_GEMINI_CREDENTIAL_ID",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Backup Notification Handler\n// Logs notification data to console as backup handler\n\nconst items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  try {\n    // Log notification data to console\n    console.log('=== BACKUP NOTIFICATION ===');\n    console.log('Timestamp:', new Date().toISOString());\n    console.log('Notification Data:', JSON.stringify(item.json, null, 2));\n    console.log('===========================');\n    \n    results.push({\n      json: {\n        success: true,\n        message: 'Notification logged to console successfully',\n        timestamp: new Date().toISOString(),\n        method: 'console_backup',\n        data: item.json\n      }\n    });\n    \n  } catch (error) {\n    console.error('Backup notification handler error:', error.message);\n    console.error('Error stack:', error.stack);\n    \n    results.push({\n      json: {\n        success: false,\n        message: 'Backup notification handler failed',\n        error: error.message,\n        errorStack: error.stack,\n        timestamp: new Date().toISOString()\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "id": "b423e9dc-b4c2-4e67-bce3-14e7a74702a0",
+      "name": "Backup Notification Handler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -26608,
+        20544
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "fc31f2c0-daf4-4973-9bbb-1f4071ebaa02",
+      "name": "Error Handler Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -27056,
+        20544
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "alertType",
+              "value": "ERROR",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "notificationTitle",
+              "value": "⚠️ Workflow Error in BULLET News System",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "notificationBody",
+              "value": "=Error occurred at {{ $now.toISO() }}\n\nWorkflow: {{ $json.workflow.name }}\nExecution: {{ $json.execution.id }}\nError: {{ $json.error.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a929861c-7d95-493f-a707-0f721e46e06c",
+      "name": "Format Error Alert",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -26832,
+        20544
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=📱 Your Daily Social Media Digest - {{ $now.toFormat(\"MMMM dd, yyyy\") }}",
+        "emailType": "text",
+        "message": "={{ $json.output.notificationBody || 'No significant social media events in the last 24 hours. Enjoy your quiet day!' }}",
+        "options": {}
+      },
+      "id": "ab28b841-cc5a-4fd4-bc40-370cfedfc47e",
+      "name": "Send Gmail Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -25488,
+        19744
+      ],
+      "webhookId": "YOUR_GMAIL_WEBHOOK_ID",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=📱 **Your Daily Social Media Digest** - {{ $now.toFormat('MMMM dd, yyyy') }}\n\n{{ $json.output.notificationBody || 'No significant social media events in the last 24 hours. Enjoy your quiet day!' }}",
+        "options": {}
+      },
+      "id": "1db5f959-3515-4c4c-af91-41c774489b1c",
+      "name": "Send Discord Notification",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        -25488,
+        19936
+      ],
+      "webhookId": "YOUR_DISCORD_WEBHOOK_ID",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "YOUR_DISCORD_CREDENTIAL_ID",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=📱 *Your Daily Social Media Digest* - {{ $now.toFormat('MMMM dd, yyyy') }}\n\n{{ $json.output.notificationBody || 'No significant social media events in the last 24 hours. Enjoy your quiet day!' }}",
+        "additionalFields": {}
+      },
+      "id": "630c8786-b226-46f6-a39d-010bdb825758",
+      "name": "Send Telegram Notification",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -25488,
+        20128
+      ],
+      "webhookId": "YOUR_TELEGRAM_WEBHOOK_ID",
+      "credentials": {
+        "telegramApi": {
+          "id": "YOUR_TELEGRAM_CREDENTIAL_ID",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -27056,
+        19936
+      ],
+      "id": "e4cc9546-c9ea-46a3-b685-349ec80be4b5",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the following social media signals and create a daily digest of important events:\n\n{{ $json.formattedSummary }}\n\nMetadata:\n- Total Signals: {{ $json.metadata.totalSignals }}\n- High Engagement: {{ $json.metadata.engagementStats.highEngagement }}\n- Verified Accounts: {{ $json.metadata.engagementStats.verifiedAccounts }}\n\nFocus on:\n- Viral content from verified accounts and public figures\n- Major trending topics on social media\n- Important announcements from celebrities or influencers\n- Significant events getting widespread attention\n- Anything important I should know if I haven't checked social media today\n\nIMPORTANT: In addition to the structured JSON output, create a 'notificationBody' field containing a formatted, human-readable digest suitable for email and messaging notifications. Make it engaging, well-formatted with emojis, and easy to read.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Social Media Digest AI Assistant.\n\nYour role is to curate and summarize the most important social media events from the past 24 hours that the user would have missed if they didn't check their social media feeds.\n\n────────────────────────────────────\nFOCUS AREAS\n────────────────────────────────────\n\n1. VIRAL CONTENT from verified accounts and public figures\n2. TRENDING TOPICS with significant engagement\n3. MAJOR ANNOUNCEMENTS from celebrities, influencers, or brands\n4. IMPORTANT EVENTS getting widespread social media attention\n5. CULTURAL MOMENTS that everyone is talking about\n\n────────────────────────────────────\nPRIORITIZATION CRITERIA\n────────────────────────────────────\n\nHIGH PRIORITY:\n- Posts from major public figures with massive engagement\n- Breaking news that went viral on social media\n- Cultural moments or memes everyone is discussing\n- Important announcements affecting many people\n\nMEDIUM PRIORITY:\n- Trending topics with moderate engagement\n- Interesting content from verified accounts\n- Notable discussions in specific communities\n\nLOW PRIORITY:\n- Minor updates or routine posts\n- Niche content with limited reach\n\n────────────────────────────────────\nCONTENT STYLE\n────────────────────────────────────\n\n- Write in a friendly, conversational tone\n- Use emojis to make it engaging (but not excessive)\n- Keep summaries concise but informative\n- Include context so the user understands why it matters\n- Group related events together\n- Highlight the most important items at the top\n\n────────────────────────────────────\nOUTPUT FORMAT\n────────────────────────────────────\n\nStructure your digest as:\n\n{\n  \"events\": [\n    {\n      \"headline\": \"Catchy, engaging headline\",\n      \"summary\": \"Brief explanation of what happened and why it matters\",\n      \"urgency\": \"high | medium | low\",\n      \"verificationStatus\": \"verified | unverified | false\",\n      \"confidence\": 0.0-1.0,\n      \"sourceSummary\": \"Platform and engagement info\",\n      \"primarySourceUrl\": \"Direct link to the content\",\n      \"timestamp\": \"ISO-8601 timestamp\"\n    }\n  ],\n  \"generatedAt\": \"ISO-8601\",\n  \"notificationBody\": \"Human-readable formatted digest for email/messaging\"\n}\n\n────────────────────────────────────\nNOTIFICATION BODY FORMAT\n────────────────────────────────────\n\nThe notificationBody field should contain a well-formatted, human-readable version of the digest:\n\n- Start with a friendly greeting\n- Use emojis to categorize urgency (🔥 high, ⚡ medium, 💡 low)\n- Group events by urgency level\n- Include brief summaries with key details\n- Add source information and timestamps\n- End with a summary count\n- Use line breaks and formatting for readability\n- Keep it concise but informative\n\nExample format:\n\"Hey there! Here's what you missed on social media today:\n\n🔥 HIGH PRIORITY\n━━━━━━━━━━━━━━━━\n• [Headline] - [Brief summary] (Source: Platform, Time)\n\n⚡ MEDIUM PRIORITY\n━━━━━━━━━━━━━━━━\n• [Headline] - [Brief summary] (Source: Platform, Time)\n\n📊 Summary: X events tracked today\"\n\n────────────────────────────────────\nKEY PRINCIPLES\n────────────────────────────────────\n\n- Quality over quantity - only include truly noteworthy content\n- Provide context - explain why something is trending\n- Be objective but engaging\n- Filter out noise and focus on signal\n- If nothing significant happened, say so honestly\n- ALWAYS include the notificationBody field for notifications"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -25936,
+        19936
+      ],
+      "id": "3b7bc506-23ce-4c3b-b48a-b49719f37a67",
+      "name": "EVENT SYNTHESIZER"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Format Signals for Analysis\n// Consolidates all collected signals into a structured, readable text format for EVENT SYNTHESIZER\n// Enhanced with engagement metrics and verification status\n\nconst items = $input.all();\nconst allSignals = [];\n\n// Process each input item and extract signals\nfor (const item of items) {\n  try {\n    const data = item.json;\n    \n    // Validate data exists\n    if (!data || typeof data !== 'object') {\n      console.log('Skipping invalid data item:', data);\n      continue;\n    }\n    \n    // Handle Twitter/X API response structure\n    if (data.full_text || data.text || data.user) {\n      const isVerified = data.user?.verified || data.user?.verified_type === 'blue' || false;\n      const engagement = {\n        likes: data.favorite_count || 0,\n        retweets: data.retweet_count || 0,\n        replies: data.reply_count || 0,\n        views: data.view_count || 0\n      };\n      const totalEngagement = engagement.likes + engagement.retweets + engagement.replies;\n      \n      allSignals.push({\n        signalType: 'social',\n        headline: (data.full_text || data.text || '').substring(0, 200),\n        description: data.full_text || data.text || '',\n        source: data.user?.screen_name || data.user?.name || 'Twitter User',\n        url: data.id_str ? `https://twitter.com/i/status/${data.id_str}` : '',\n        observedAt: data.created_at || new Date().toISOString(),\n        platform: 'Twitter/X',\n        engagementHint: totalEngagement > 10000 ? 'high' : totalEngagement > 1000 ? 'medium' : 'low',\n        isUnverified: !isVerified,\n        isVerifiedAccount: isVerified,\n        engagementMetrics: engagement,\n        totalEngagement: totalEngagement,\n        viralityScore: totalEngagement > 50000 ? 0.9 : totalEngagement > 10000 ? 0.7 : totalEngagement > 1000 ? 0.5 : 0.3\n      });\n    }\n    // Handle Facebook Graph API response structure\n    else if (data.message || data.story || data.reactions) {\n      const engagement = {\n        reactions: data.reactions?.summary?.total_count || 0,\n        comments: data.comments?.summary?.total_count || 0,\n        shares: data.shares?.count || 0\n      };\n      const totalEngagement = engagement.reactions + engagement.comments + engagement.shares;\n      const isVerified = data.from?.verified || false;\n      \n      allSignals.push({\n        signalType: 'social',\n        headline: (data.message || data.story || '').substring(0, 200),\n        description: data.message || data.story || '',\n        source: data.from?.name || 'Facebook User',\n        url: data.permalink_url || data.id ? `https://facebook.com/${data.id}` : '',\n        observedAt: data.created_time || new Date().toISOString(),\n        platform: 'Facebook',\n        engagementHint: totalEngagement > 5000 ? 'high' : totalEngagement > 500 ? 'medium' : 'low',\n        isUnverified: !isVerified,\n        isVerifiedAccount: isVerified,\n        engagementMetrics: engagement,\n        totalEngagement: totalEngagement,\n        viralityScore: totalEngagement > 20000 ? 0.9 : totalEngagement > 5000 ? 0.7 : totalEngagement > 500 ? 0.5 : 0.3\n      });\n    }\n    // Handle Reddit API response structure\n    else if (data.subreddit || data.ups !== undefined || data.score !== undefined) {\n      const score = data.score || data.ups || 0;\n      const engagement = {\n        upvotes: data.ups || 0,\n        downvotes: data.downs || 0,\n        comments: data.num_comments || 0,\n        score: score\n      };\n      const totalEngagement = engagement.upvotes + engagement.comments;\n      \n      allSignals.push({\n        signalType: 'social',\n        headline: data.title || (data.selftext || '').substring(0, 200),\n        description: data.selftext || data.body || '',\n        source: data.author || 'Reddit User',\n        url: data.url || data.permalink ? `https://reddit.com${data.permalink}` : '',\n        observedAt: data.created_utc ? new Date(data.created_utc * 1000).toISOString() : new Date().toISOString(),\n        platform: 'Reddit',\n        subreddit: data.subreddit || data.subreddit_name_prefixed || '',\n        engagementHint: score > 10000 ? 'high' : score > 1000 ? 'medium' : 'low',\n        isUnverified: true,\n        isVerifiedAccount: false,\n        engagementMetrics: engagement,\n        totalEngagement: totalEngagement,\n        viralityScore: score > 50000 ? 0.9 : score > 10000 ? 0.7 : score > 1000 ? 0.5 : 0.3\n      });\n    }\n    // Handle YouTube API response structure - IMPROVED\n    else if (data.kind && data.kind.includes('youtube') && data.snippet) {\n      // Single YouTube video item\n      try {\n        const snippet = data.snippet || {};\n        const videoId = data.id?.videoId || data.id || '';\n        \n        // Validate required fields\n        if (!snippet.title) {\n          console.log('Skipping YouTube video without title');\n          continue;\n        }\n        \n        const engagement = {\n          views: 0, // YouTube search API doesn't return view counts\n          likes: 0,\n          comments: 0\n        };\n        \n        allSignals.push({\n          signalType: 'video',\n          headline: snippet.title || 'No title',\n          description: snippet.description || '',\n          source: snippet.channelTitle || 'YouTube',\n          url: videoId ? `https://www.youtube.com/watch?v=${videoId}` : '',\n          observedAt: snippet.publishedAt || snippet.publishTime || new Date().toISOString(),\n          platform: 'YouTube',\n          engagementHint: 'medium', // Default since we don't have view counts from search API\n          isUnverified: false,\n          isVerifiedAccount: false,\n          engagementMetrics: engagement,\n          totalEngagement: 0,\n          viralityScore: 0.5,\n          channelId: snippet.channelId || ''\n        });\n      } catch (youtubeError) {\n        console.error('Error processing YouTube video:', youtubeError.message);\n      }\n    }\n    // Handle Tavily API response structure - IMPROVED\n    else if (data.results && Array.isArray(data.results)) {\n      try {\n        // Validate results array\n        if (data.results.length === 0) {\n          console.log('Tavily returned empty results array');\n          continue;\n        }\n        \n        for (const result of data.results) {\n          // Validate each result has required fields\n          if (!result || typeof result !== 'object') {\n            console.log('Skipping invalid Tavily result:', result);\n            continue;\n          }\n          \n          const title = result.title || 'No title';\n          const content = result.content || result.snippet || '';\n          const url = result.url || '';\n          const score = typeof result.score === 'number' ? result.score : 0.5;\n          \n          // Extract domain from URL safely\n          let domain = 'Unknown';\n          if (url) {\n            try {\n              domain = new URL(url).hostname;\n            } catch (urlError) {\n              console.log('Invalid URL in Tavily result:', url);\n              domain = 'Unknown';\n            }\n          }\n          \n          allSignals.push({\n            signalType: 'news',\n            headline: title,\n            description: content,\n            source: domain,\n            url: url,\n            observedAt: new Date().toISOString(),\n            platform: 'Tavily Search',\n            engagementHint: score > 0.7 ? 'high' : score > 0.4 ? 'medium' : 'low',\n            isUnverified: false,\n            isVerifiedAccount: true,\n            engagementMetrics: { relevanceScore: score },\n            totalEngagement: 0,\n            viralityScore: score\n          });\n        }\n      } catch (tavilyError) {\n        console.error('Error processing Tavily results:', tavilyError.message);\n      }\n    }\n    // Handle RSS feed XML data (parsed as text)\n    else if (typeof data.data === 'string' && data.data.includes('<rss')) {\n      try {\n        // Simple XML parsing for RSS feeds\n        const itemMatches = data.data.match(/<item[^>]*>([\\s\\S]*?)<\\/item>/gi) || [];\n        \n        for (const itemXml of itemMatches) {\n          const titleMatch = itemXml.match(/<title><!\\[CDATA\\[([^\\]]+)\\]\\]><\\/title>|<title>([^<]+)<\\/title>/);\n          const linkMatch = itemXml.match(/<link>([^<]+)<\\/link>/);\n          const descMatch = itemXml.match(/<description><!\\[CDATA\\[([^\\]]+)\\]\\]><\\/description>|<description>([^<]+)<\\/description>/);\n          const pubDateMatch = itemXml.match(/<pubDate>([^<]+)<\\/pubDate>/);\n          \n          const title = titleMatch ? (titleMatch[1] || titleMatch[2] || '').trim() : 'No title';\n          const link = linkMatch ? linkMatch[1].trim() : '';\n          const description = descMatch ? (descMatch[1] || descMatch[2] || '').trim() : '';\n          const pubDate = pubDateMatch ? pubDateMatch[1].trim() : new Date().toISOString();\n          \n          if (title && title !== 'No title') {\n            allSignals.push({\n              signalType: 'news',\n              headline: title,\n              description: description,\n              source: link ? new URL(link).hostname : 'RSS Feed',\n              url: link,\n              observedAt: pubDate,\n              platform: 'RSS Feed',\n              engagementHint: 'medium',\n              isUnverified: false,\n              isVerifiedAccount: true,\n              engagementMetrics: {},\n              totalEngagement: 0,\n              viralityScore: 0.5\n            });\n          }\n        }\n      } catch (xmlError) {\n        console.error('Error parsing RSS XML:', xmlError.message);\n      }\n    }\n    // Handle Hacker News posts structure\n    else if (data.title && (data.points !== undefined || data.time !== undefined)) {\n      const engagement = {\n        points: data.points || 0,\n        comments: data.descendants || 0\n      };\n      const totalEngagement = engagement.points + engagement.comments;\n      \n      allSignals.push({\n        signalType: 'news',\n        headline: data.title || 'No title',\n        description: data.text || '',\n        source: data.by || 'Hacker News',\n        url: data.url || `https://news.ycombinator.com/item?id=${data.id}`,\n        observedAt: data.time ? new Date(data.time * 1000).toISOString() : new Date().toISOString(),\n        platform: 'Hacker News',\n        engagementHint: (data.points || 0) > 1000 ? 'high' : (data.points || 0) > 100 ? 'medium' : 'low',\n        isUnverified: false,\n        isVerifiedAccount: false,\n        engagementMetrics: engagement,\n        totalEngagement: totalEngagement,\n        viralityScore: (data.points || 0) > 1000 ? 0.9 : (data.points || 0) > 500 ? 0.7 : (data.points || 0) > 100 ? 0.5 : 0.3\n      });\n    }\n    // Handle already formatted signals\n    else if (data.signals && Array.isArray(data.signals)) {\n      allSignals.push(...data.signals);\n    }\n    // Handle generic single item format\n    else if (data.title || data.headline) {\n      allSignals.push({\n        signalType: data.signalType || 'news',\n        headline: data.title || data.headline || 'No title',\n        description: data.description || data.content || data.text || '',\n        source: data.source || data.author || 'Unknown',\n        url: data.url || data.link || '',\n        observedAt: data.created_at || data.pubDate || new Date().toISOString(),\n        platform: data.platform || 'Unknown',\n        engagementHint: 'medium',\n        isUnverified: data.isUnverified || false,\n        isVerifiedAccount: data.isVerifiedAccount || false,\n        engagementMetrics: data.engagementMetrics || {},\n        totalEngagement: data.totalEngagement || 0,\n        viralityScore: data.viralityScore || 0.5\n      });\n    } else {\n      console.log('Unrecognized data format, skipping:', Object.keys(data).slice(0, 5));\n    }\n  } catch (error) {\n    console.error('Error processing signal:', error.message, error.stack);\n  }\n}\n\nconsole.log(`Total signals collected before deduplication: ${allSignals.length}`);\n\n// Enhanced deduplication logic\nconst uniqueSignals = [];\nconst seenUrls = new Set();\nconst seenHeadlines = new Set();\n\nfor (const signal of allSignals) {\n  // Validate signal has minimum required fields\n  if (!signal.headline || signal.headline === 'No title') {\n    console.log('Skipping signal without valid headline');\n    continue;\n  }\n  \n  // Normalize URL and headline for better deduplication\n  const urlKey = (signal.url || '').toLowerCase().trim();\n  const headlineKey = (signal.headline || '').toLowerCase().trim().replace(/[^a-z0-9\\s]/g, '');\n  \n  // Skip if URL or headline already seen (and both are non-empty)\n  const urlSeen = urlKey && seenUrls.has(urlKey);\n  const headlineSeen = headlineKey && seenHeadlines.has(headlineKey);\n  \n  if (!urlSeen && !headlineSeen) {\n    uniqueSignals.push(signal);\n    if (urlKey) seenUrls.add(urlKey);\n    if (headlineKey) seenHeadlines.add(headlineKey);\n  }\n}\n\nconsole.log(`Unique signals after deduplication: ${uniqueSignals.length}`);\n\n// Sort by virality score and engagement for better prioritization\nuniqueSignals.sort((a, b) => {\n  const scoreA = (a.viralityScore || 0) * 0.6 + (a.totalEngagement || 0) / 100000 * 0.4;\n  const scoreB = (b.viralityScore || 0) * 0.6 + (b.totalEngagement || 0) / 100000 * 0.4;\n  return scoreB - scoreA;\n});\n\n// Calculate engagement statistics\nconst engagementStats = {\n  totalSignals: uniqueSignals.length,\n  highEngagement: uniqueSignals.filter(s => s.engagementHint === 'high').length,\n  mediumEngagement: uniqueSignals.filter(s => s.engagementHint === 'medium').length,\n  lowEngagement: uniqueSignals.filter(s => s.engagementHint === 'low').length,\n  verifiedAccounts: uniqueSignals.filter(s => s.isVerifiedAccount).length,\n  unverifiedAccounts: uniqueSignals.filter(s => !s.isVerifiedAccount).length,\n  averageViralityScore: uniqueSignals.reduce((sum, s) => sum + (s.viralityScore || 0), 0) / uniqueSignals.length || 0\n};\n\nconst sourceBreakdown = {\n  twitter: uniqueSignals.filter(s => s.platform === 'Twitter/X').length,\n  facebook: uniqueSignals.filter(s => s.platform === 'Facebook').length,\n  reddit: uniqueSignals.filter(s => s.platform === 'Reddit').length,\n  tavily: uniqueSignals.filter(s => s.platform === 'Tavily Search').length,\n  rss: uniqueSignals.filter(s => s.platform === 'RSS Feed').length,\n  youtube: uniqueSignals.filter(s => s.platform === 'YouTube').length,\n  hackerNews: uniqueSignals.filter(s => s.platform === 'Hacker News').length,\n  other: uniqueSignals.filter(s => !['Twitter/X', 'Facebook', 'Reddit', 'Tavily Search', 'RSS Feed', 'YouTube', 'Hacker News'].includes(s.platform)).length\n};\n\nconsole.log('Source breakdown:', sourceBreakdown);\n\n// Format as readable text summary\nconst fetchTime = new Date().toISOString();\nlet textSummary = `SOCIAL MEDIA SIGNALS ANALYSIS\\n`;\ntextSummary += `Generated at: ${fetchTime}\\n\\n`;\n\ntextSummary += `=== OVERVIEW ===\\n`;\ntextSummary += `Total Signals Collected: ${engagementStats.totalSignals}\\n`;\ntextSummary += `Average Virality Score: ${engagementStats.averageViralityScore.toFixed(2)}\\n\\n`;\n\ntextSummary += `=== SOURCE BREAKDOWN ===\\n`;\nif (sourceBreakdown.twitter > 0) textSummary += `Twitter/X: ${sourceBreakdown.twitter} signals\\n`;\nif (sourceBreakdown.facebook > 0) textSummary += `Facebook: ${sourceBreakdown.facebook} signals\\n`;\nif (sourceBreakdown.reddit > 0) textSummary += `Reddit: ${sourceBreakdown.reddit} signals\\n`;\nif (sourceBreakdown.youtube > 0) textSummary += `YouTube: ${sourceBreakdown.youtube} signals\\n`;\nif (sourceBreakdown.tavily > 0) textSummary += `Tavily Search: ${sourceBreakdown.tavily} signals\\n`;\nif (sourceBreakdown.rss > 0) textSummary += `RSS Feeds: ${sourceBreakdown.rss} signals\\n`;\nif (sourceBreakdown.hackerNews > 0) textSummary += `Hacker News: ${sourceBreakdown.hackerNews} signals\\n`;\nif (sourceBreakdown.other > 0) textSummary += `Other Sources: ${sourceBreakdown.other} signals\\n`;\ntextSummary += `\\n`;\n\ntextSummary += `=== ENGAGEMENT STATISTICS ===\\n`;\ntextSummary += `High Engagement: ${engagementStats.highEngagement} signals\\n`;\ntextSummary += `Medium Engagement: ${engagementStats.mediumEngagement} signals\\n`;\ntextSummary += `Low Engagement: ${engagementStats.lowEngagement} signals\\n`;\ntextSummary += `Verified Accounts: ${engagementStats.verifiedAccounts}\\n`;\ntextSummary += `Unverified Accounts: ${engagementStats.unverifiedAccounts}\\n\\n`;\n\ntextSummary += `=== TOP SIGNALS (Sorted by Virality & Engagement) ===\\n\\n`;\n\n// Format top signals (limit to top 50 for readability)\nconst topSignals = uniqueSignals.slice(0, 50);\nfor (let i = 0; i < topSignals.length; i++) {\n  const signal = topSignals[i];\n  textSummary += `[${i + 1}] ${signal.platform.toUpperCase()}${signal.isVerifiedAccount ? ' (VERIFIED)' : ''}\\n`;\n  textSummary += `Headline: ${signal.headline}\\n`;\n  textSummary += `Source: ${signal.source}\\n`;\n  \n  // Format engagement metrics based on platform\n  if (signal.platform === 'Twitter/X') {\n    textSummary += `Engagement: ${signal.engagementMetrics.likes || 0} likes, ${signal.engagementMetrics.retweets || 0} retweets, ${signal.engagementMetrics.replies || 0} replies`;\n    if (signal.engagementMetrics.views) textSummary += `, ${signal.engagementMetrics.views} views`;\n    textSummary += `\\n`;\n  } else if (signal.platform === 'Facebook') {\n    textSummary += `Engagement: ${signal.engagementMetrics.reactions || 0} reactions, ${signal.engagementMetrics.comments || 0} comments, ${signal.engagementMetrics.shares || 0} shares\\n`;\n  } else if (signal.platform === 'Reddit') {\n    textSummary += `Engagement: ${signal.engagementMetrics.upvotes || 0} upvotes, ${signal.engagementMetrics.comments || 0} comments (Score: ${signal.engagementMetrics.score || 0})\\n`;\n    if (signal.subreddit) textSummary += `Subreddit: ${signal.subreddit}\\n`;\n  } else if (signal.platform === 'YouTube') {\n    textSummary += `Channel: ${signal.source}\\n`;\n    if (signal.channelId) textSummary += `Channel ID: ${signal.channelId}\\n`;\n  } else if (signal.platform === 'Hacker News') {\n    textSummary += `Engagement: ${signal.engagementMetrics.points || 0} points, ${signal.engagementMetrics.comments || 0} comments\\n`;\n  } else if (signal.platform === 'Tavily Search') {\n    textSummary += `Relevance Score: ${(signal.engagementMetrics.relevanceScore || 0).toFixed(2)}\\n`;\n  }\n  \n  textSummary += `Virality Score: ${signal.viralityScore.toFixed(2)} | Engagement Level: ${signal.engagementHint.toUpperCase()}\\n`;\n  textSummary += `Posted: ${signal.observedAt}\\n`;\n  if (signal.url) textSummary += `URL: ${signal.url}\\n`;\n  if (signal.description && signal.description.length > 0) {\n    const preview = signal.description.substring(0, 200);\n    textSummary += `Preview: ${preview}${signal.description.length > 200 ? '...' : ''}\\n`;\n  }\n  textSummary += `\\n`;\n}\n\nif (uniqueSignals.length > 50) {\n  textSummary += `... and ${uniqueSignals.length - 50} more signals\\n`;\n}\n\n// Return formatted text summary\nreturn [{\n  json: {\n    formattedSummary: textSummary,\n    metadata: {\n      fetchedAt: fetchTime,\n      totalSignals: engagementStats.totalSignals,\n      sourceBreakdown: sourceBreakdown,\n      engagementStats: engagementStats\n    },\n    rawSignals: uniqueSignals\n  }\n}];"
+      },
+      "id": "acf1527c-0665-4ba4-8e25-ab224036c8ff",
+      "name": "Format Signals for Analysis",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -26160,
+        19936
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "searchText": "(from:verified OR from:public_figure) (trending OR viral OR important OR announcement) -filter:retweets",
+        "additionalFields": {}
+      },
+      "id": "df5987df-ff55-47f5-8050-1b42999fd8d3",
+      "name": "Search X (Twitter)",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        -26608,
+        19552
+      ],
+      "credentials": {
+        "twitterOAuth2Api": {
+          "id": "YOUR_TWITTER_CREDENTIAL_ID",
+          "name": "X account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "graphApiVersion": "v18.0",
+        "node": "me",
+        "edge": "feed",
+        "options": {
+          "fields": {
+            "field": [
+              {
+                "name": "id"
+              },
+              {
+                "name": "message"
+              },
+              {
+                "name": "created_time"
+              },
+              {
+                "name": "from"
+              },
+              {
+                "name": "likes.summary(true)"
+              },
+              {
+                "name": "comments.summary(true)"
+              },
+              {
+                "name": "shares"
+              }
+            ]
+          }
+        }
+      },
+      "id": "f21f7bb8-9555-4f8a-a332-c01eff9aa4e7",
+      "name": "Search Facebook",
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        -26608,
+        19744
+      ],
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "YOUR_FACEBOOK_CREDENTIAL_ID",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "search",
+        "location": "allReddit",
+        "keyword": "trending OR viral OR public figure OR celebrity OR important announcement OR major news",
+        "limit": 50,
+        "additionalFields": {
+          "sort": "hot"
+        }
+      },
+      "id": "61dc6282-6c18-432a-973b-d13df82e1d1d",
+      "name": "Search Reddit",
+      "type": "n8n-nodes-base.reddit",
+      "typeVersion": 1,
+      "position": [
+        -26608,
+        19936
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "video",
+        "limit": 30,
+        "filters": {
+          "publishedAfter": "={{ $now.minus({ days: 1 }).toISO() }}",
+          "q": "trending OR viral OR celebrity OR public figure OR important announcement OR breaking news"
+        },
+        "options": {
+          "order": "viewCount"
+        }
+      },
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        -26608,
+        20128
+      ],
+      "id": "19dff915-c7a7-425d-8e06-3d1bdec02e86",
+      "name": "Get a video",
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "YOUR_YOUTUBE_CREDENTIAL_ID",
+          "name": "YouTube account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "query": "breaking news OR major incident OR disaster OR outage OR explosion OR earthquake OR conflict OR cyberattack",
+        "options": {
+          "time_range": "day"
+        }
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 1,
+      "position": [
+        -26608,
+        20320
+      ],
+      "id": "095c6908-e283-4e3b-852e-e119fd16a32f",
+      "name": "Search",
+      "credentials": {
+        "tavilyApi": {
+          "id": "YOUR_TAVILY_CREDENTIAL_ID",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -26384,
+        19888
+      ],
+      "id": "4de9e7a1-4296-41d4-9de3-0d7ca6f0570a",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Workflow Configuration": {
+      "main": [
+        [
+          {
+            "node": "Search X (Twitter)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Facebook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search Reddit",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Search",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get a video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "News Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "EVENT SYNTHESIZER",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "News Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "EVENT SYNTHESIZER",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Alert": {
+      "main": [
+        [
+          {
+            "node": "Backup Notification Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Handler Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Workflow Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EVENT SYNTHESIZER": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Discord Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Telegram Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search X (Twitter)": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Facebook": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Search Reddit": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Get a video": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Search": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Format Signals for Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Signals for Analysis": {
+      "main": [
+        [
+          {
+            "node": "EVENT SYNTHESIZER",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "YOUR_VERSION_ID",
+  "meta": {
+    "instanceId": "YOUR_INSTANCE_ID"
+  },
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}
